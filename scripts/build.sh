@@ -27,6 +27,11 @@ if [ "$OS_NAME" = "linux" ] && pkg-config --exists webkit2gtk-4.1 2>/dev/null; t
     GUI_TAGS="desktop,production,webkit2_41"
 fi
 
+if [ "$OS_NAME" = "darwin" ]; then
+    export CGO_CFLAGS="${CGO_CFLAGS:-} -mmacosx-version-min=11.0"
+    export CGO_LDFLAGS="${CGO_LDFLAGS:-} -framework UniformTypeIdentifiers -mmacosx-version-min=11.0"
+fi
+
 CGO_ENABLED=1 go build -tags "$GUI_TAGS" -trimpath -ldflags "-s -w" -o "$DIST_DIR/piwinshrink" .
 
 if [ "$OS_NAME" = "darwin" ]; then

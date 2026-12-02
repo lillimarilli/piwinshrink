@@ -68,11 +68,15 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: "go.mod"
-      - name: Install Build Dependencies & Build Patched e2fsprogs 1.47.4 + macOS .app Bundle
+      - name: Install Homebrew Build Dependencies
+        run: brew install pkgconf xz
+      - name: Build Standalone Patched e2fsprogs 1.47.4 (macOS)
         run: |
-          brew install pkgconf xz
-          chmod +x ./scripts/build-e2fsprogs.sh ./scripts/build.sh
+          chmod +x ./scripts/build-e2fsprogs.sh
           ./scripts/build-e2fsprogs.sh
+      - name: Build macOS Wails Desktop .app Bundle & CLI
+        run: |
+          chmod +x ./scripts/build.sh
           ./scripts/build.sh
           mkdir -p release-assets
           ditto -c -k --sequesterRsrc --keepParent dist/PiWinShrink.app release-assets/PiWinShrink-macOS-arm64.zip
