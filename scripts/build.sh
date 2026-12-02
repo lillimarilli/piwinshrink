@@ -55,6 +55,8 @@ if [ "$OS_NAME" = "darwin" ]; then
 </dict>
 </plist>
 PLIST
+    codesign --force --deep --sign - "$DIST_DIR/PiWinShrink.app" 2>/dev/null || true
+    codesign --force --sign - "$DIST_DIR/piwinshrink-cli" 2>/dev/null || true
 fi
 
 ls -lh "$DIST_DIR"

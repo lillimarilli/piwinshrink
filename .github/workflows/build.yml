@@ -64,9 +64,9 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: "go.mod"
-      - name: Install xz & Build Patched e2fsprogs 1.47.2 + macOS .app Bundle
+      - name: Install Build Dependencies & Build Patched e2fsprogs 1.47.4 + macOS .app Bundle
         run: |
-          brew install xz
+          brew install pkgconf xz
           chmod +x ./scripts/build-e2fsprogs.sh ./scripts/build.sh
           ./scripts/build-e2fsprogs.sh
           ./scripts/build.sh
