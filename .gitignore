@@ -1,0 +1,16 @@
+/.build/
+/dist/
+*.img
+*.img.gz
+*.img.xz
+*.img.zst
+*.log
+frontend/node_modules/
+internal/tools/bundle/win64/
+internal/tools/bundle/unix/
+internal/tools/bundle/tools_win64.tar.zst
+rsrc_windows_amd64.syso
+cmd/piwinshrink-cli/rsrc_windows_amd64.syso
+piwinshrink-customisation.json
+piwinshrink-hosts.json
+ssh_keys/

@@ -1,0 +1,28 @@
+PiWinShrink - Third-Party Open Source Notices
+=============================================
+
+PiWinShrink bundles unmodified and offset-safety-patched standalone helper executables
+invoked via command-line subprocesses for ext2/ext3/ext4 filesystem operations and XZ compression:
+
+1. e2fsprogs 1.47.2 (e2fsck.exe, resize2fs.exe, debugfs.exe, tune2fs.exe, mke2fs.exe)
+   Copyright (C) Theodore Ts'o and contributors.
+   License: GNU General Public License v2 (GPL-2.0)
+   Source: https://git.kernel.org/pub/scm/fs/ext2/e2fsprogs.git
+   Local build & patch scripts: scripts/build-e2fsprogs.ps1, scripts/patches/resize2fs-no-offset-truncate.patch
+
+2. zerofree (scripts/zerofree.c)
+   Compiled against libext2fs.
+   License: GNU General Public License v2 (GPL-2.0)
+
+3. Cygwin POSIX Runtime (cygwin1.dll and companion runtime libraries)
+   Copyright (C) Red Hat, Inc. and Cygwin contributors.
+   License: LGPL-3.0-or-later with Cygwin linking exception
+   Source: https://cygwin.com/
+
+4. XZ Utils (xz.exe / liblzma)
+   License: 0BSD / Public Domain
+   Source: https://tukaani.org/xz/
+
+5. Inspiration & Auto-Expand Reference: PiShrink by Drewsif
+   License: MIT License
+   Source: https://github.com/Drewsif/PiShrink

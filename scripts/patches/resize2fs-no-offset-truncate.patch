@@ -1,0 +1,11 @@
+--- a/resize/main.c
++++ b/resize/main.c
+@@ -403,7 +403,7 @@ int main (int argc, char ** argv)
+ 		}
+ 	}
+ 
+-	if (!S_ISREG(st_buf.st_mode )) {
++	if ((io_options && strstr(io_options, "offset=")) || !S_ISREG(st_buf.st_mode)) {
+ 		close(fd);
+ 		fd = -1;
+ 	}

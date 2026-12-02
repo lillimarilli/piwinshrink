@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PiWinShrink</title>
+  <link rel="stylesheet" href="vendor/xterm.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body style="--wails-drop-target: drop">
+  <div class="app-shell" style="--wails-drop-target: drop">
+
+    <!-- ROW 1: FIXED TOP HEADER TILE + 5 FLAT SQUARE NAVIGATION TABS + DE/EN SWITCHER -->
+    <header class="top-row">
+      <div class="tile brand-tile">
+        <img src="logo.png" alt="PiWinShrink" class="brand-logo" />
+        <div class="brand-titles">
+          <h1>PiWinShrink</h1>
+          <span data-i18n="brand_sub">Imager &bull; Shrinker &bull; SSH</span>
+        </div>
+      </div>
+
+      <nav class="nav-tiles">
+        <button type="button" class="nav-tab active" data-view="write"><span data-i18n="nav_write">1. Image schreiben</span></button>
+        <button type="button" class="nav-tab" data-view="shrink"><span data-i18n="nav_shrink">2. Image verkleinern</span></button>
+        <button type="button" class="nav-tab" data-view="backup"><span data-i18n="nav_backup">3. SD-Karte sichern</span></button>
+        <button type="button" class="nav-tab" data-view="customize">
+          <span data-i18n="nav_cust">4. Customisation</span> <span id="cust-badge" class="flat-tag tag-muted">Aus</span>
+        </button>
+        <button type="button" class="nav-tab" data-view="terminal">
+          <span data-i18n="nav_term">5. SSH Terminal</span> <span id="ssh-state-dot" class="flat-tag tag-muted">Offline</span>
+        </button>
+      </nav>
+
+      <div class="tile lang-tile" title="Sprache / Language">
+        <button type="button" class="lang-btn active" data-lang="de">DE</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+      </div>
+    </header>
+
+    <!-- ROW 2: FLEXIBLE WORKSPACE (1fr, min-height: 0, NO OUTER SCROLLING) -->
+    <main class="workspace">
+
+      <!-- ==================== VIEW 1: IMAGE SCHREIBEN (IMAGER) ==================== -->
+      <section id="view-write" class="view-grid two-col">
+        <div class="tile flex-col" style="--wails-drop-target: drop">
+          <div class="tile-head">
+            <h2 data-i18n="w_src_title">Betriebssystem / Quell-Image</h2>
+            <div class="seg-switch">
+              <button type="button" id="src-btn-catalog" class="seg-btn active" data-i18n="w_btn_catalog">Raspberry Pi OS Download</button>
+              <button type="button" id="src-btn-local" class="seg-btn" data-i18n="w_btn_local">Lokale Image-Datei</button>
+            </div>
+          </div>
+
+          <div id="write-catalog-box" class="flex-col min-h-0">
+            <div class="filter-bar">
+              <input type="text" id="os-search" data-i18n-placeholder="w_search_ph" placeholder="Suche (z. B. Trixie, Lite, Bookworm, Ubuntu)…" />
+              <select id="os-device-filter">
+                <option value="" data-i18n="w_dev_all">Alle Pi-Modelle</option>
+                <option value="pi5" data-i18n="w_dev_pi5">Raspberry Pi 5</option>
+                <option value="pi4" data-i18n="w_dev_pi4">Raspberry Pi 4 / 400</option>
+                <option value="pi3" data-i18n="w_dev_pi3">Raspberry Pi 3</option>
+                <option value="pi02" data-i18n="w_dev_pi02">Pi Zero 2 W</option>
+              </select>
+              <button type="button" id="btn-reload-os" class="btn btn-flat" data-i18n-title="w_reload_title" title="Katalog neu laden">↻</button>
+            </div>
+
+            <div id="os-list" class="tile-scroll item-list">
+              <div class="empty-state" data-i18n="w_loading_cat">Lade offiziellen Raspberry-Pi-OS-Katalog…</div>
+            </div>
+          </div>
+
+          <div id="write-local-box" class="flex-col min-h-0 hidden" style="--wails-drop-target: drop">
+            <div id="write-dropzone" class="flat-dropzone" style="--wails-drop-target: drop">
+              <div class="drop-marker">IMG</div>
+              <div class="drop-copy">
+                <strong id="write-file-title" data-i18n="w_drop_title">Lokale .img, .img.zst, .img.xz oder .img.gz hier ablegen</strong>
+                <span id="write-file-sub" data-i18n="w_drop_sub">oder klicken, um Datei im Explorer zu wählen</span>
+              </div>
+              <button type="button" id="btn-write-browse" class="btn btn-flat" data-i18n="w_btn_browse">Auswählen</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stack-col">
+          <div class="tile flex-col flex-grow min-h-0">
+            <div class="tile-head">
+              <div>
+                <h2 data-i18n="w_sd_title">Ziel-SD-Karte</h2>
+                <small class="safe-note" data-i18n="w_sd_safe">Sicherung aktiv: Interne &amp; externe Festplatten sind gesperrt</small>
+              </div>
+              <button type="button" id="btn-refresh-sd-write" class="btn btn-flat btn-sm" data-i18n="btn_refresh">Aktualisieren</button>
+            </div>
+
+            <div id="admin-box-write" class="flat-notice notice-warn hidden">
+              <span data-i18n="w_admin_warn">Für den direkten SD-Schreibzugriff werden Administratorrechte benötigt.</span>
+              <button type="button" class="btn btn-primary btn-sm btn-elevate-any" data-i18n="btn_elevate">Als Admin starten</button>
+            </div>
+
+            <div id="sd-list-write" class="tile-scroll item-list">
+              <div class="empty-state" data-i18n="w_sd_searching">Suche nach echten SD-Karten-Laufwerken…</div>
+            </div>
+          </div>
+
+          <div class="tile">
+            <div class="tile-head">
+              <h2 data-i18n="w_opt_title">Schreib-Optionen &amp; Kapazitätsprüfung</h2>
+              <button type="button" id="btn-jump-cust-1" class="btn btn-flat btn-sm" data-i18n="w_btn_jump_cust">SSH / WLAN konfigurieren &rarr;</button>
+            </div>
+            <div id="space-write" class="space-banner space-neutral" data-i18n="w_space_idle">Wähle Image &amp; SD-Karte zur Speicherplatzprüfung…</div>
+            <label class="flat-check">
+              <input type="checkbox" id="chk-write-custom" />
+              <span data-i18n-html="w_chk_custom"><b>OS-Customisation anwenden</b> (Hostname, SSH, Benutzer/Passwort, WLAN automatisch setzen)</span>
+            </label>
+            <label class="flat-check">
+              <input type="checkbox" id="chk-write-verify" checked />
+              <span data-i18n-html="w_chk_verify"><b>Nach dem Schreiben verifizieren</b> (SHA-256 Sektor-Prüfung gegen Schreibfehler)</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: IMAGE VERKLEINERN (PISHRINK) ==================== -->
+      <section id="view-shrink" class="view-grid two-col hidden">
+        <div class="tile flex-col" style="--wails-drop-target: drop">
+          <div class="tile-head">
+            <h2 data-i18n="s_src_title">Quell-Image auswählen &amp; Vorschau</h2>
+          </div>
+
+          <div id="shrink-dropzone" class="flat-dropzone" style="--wails-drop-target: drop">
+            <div class="drop-marker">SHRINK</div>
+            <div class="drop-copy">
+              <strong id="shrink-file-title" data-i18n="s_drop_title">.img, .img.xz, .img.gz oder .img.zst hier ablegen</strong>
+              <span id="shrink-file-sub" data-i18n="s_drop_sub">Volle Unterstützung für Raspberry Pi OS Bookworm &amp; Trixie (ohne WSL)</span>
+            </div>
+            <button type="button" id="btn-shrink-browse" class="btn btn-flat" data-i18n="s_btn_browse">Datei wählen</button>
+          </div>
+
+          <div id="space-shrink" class="space-banner space-neutral mt-top hidden"></div>
+
+          <div id="shrink-inspector" class="inspector-flat tile-scroll hidden">
+            <div class="insp-row">
+              <div>
+                <span id="insp-scheme" class="flat-tag tag-dark">MBR</span>
+                <strong id="insp-name">-</strong>
+              </div>
+              <span id="insp-save-tag" class="flat-tag tag-green">-</span>
+            </div>
+            <div id="insp-warn" class="flat-notice notice-warn hidden"></div>
+
+            <div id="insp-bars">
+              <div class="flat-bar">
+                <div id="bar-boot" class="bar-boot" style="width: 5%"></div>
+                <div id="bar-used" class="bar-used" style="width: 25%"></div>
+                <div id="bar-free" class="bar-free" style="width: 70%"></div>
+              </div>
+              <div class="stat-tiles">
+                <div class="mini-stat"><span data-i18n="s_lbl_cur">Aktuell</span><strong id="st-cur">-</strong></div>
+                <div class="mini-stat"><span data-i18n="s_lbl_used">ext4 Belegt</span><strong id="st-used">-</strong></div>
+                <div class="mini-stat"><span data-i18n="s_lbl_est">Prognose</span><strong id="st-est" class="txt-green">-</strong></div>
+                <div class="mini-stat"><span>PARTUUID</span><strong id="st-uuid">-</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tile flex-col min-h-0">
+          <div class="tile-head">
+            <h2 data-i18n="s_opt_title">Ausgabe &amp; PiShrink-Einstellungen</h2>
+          </div>
+
+          <div class="tile-scroll options-scroll">
+            <label class="flat-check">
+              <input type="checkbox" id="chk-shrink-inplace" />
+              <span data-i18n-html="s_chk_inplace"><b>In-Place verkleinern</b> (Originaldatei direkt ändern – benötigt fast keinen Zusatzplatz!)</span>
+            </label>
+
+            <div id="shrink-out-row" class="field-block">
+              <label data-i18n="s_lbl_out">Ziel-Image (.img):</label>
+              <div class="inline-input">
+                <input type="text" id="txt-shrink-out" data-i18n-placeholder="s_out_ph" placeholder="Wird automatisch vorgeschlagen…" />
+                <button type="button" id="btn-shrink-out" class="btn btn-flat">…</button>
+              </div>
+            </div>
+
+            <div class="field-block">
+              <label data-i18n="s_lbl_comp">Multi-Core Komprimierung nach dem Verkleinern:</label>
+              <div class="flat-pills" id="shrink-comp-pills">
+                <button type="button" data-comp="" class="pill-btn active" data-i18n="comp_none">Keine (.img)</button>
+                <button type="button" data-comp="zstd" class="pill-btn">Zstd (.zst) ★</button>
+                <button type="button" data-comp="xz" class="pill-btn">XZ (.xz)</button>
+                <button type="button" data-comp="gzip" class="pill-btn">Gzip (.gz)</button>
+              </div>
+            </div>
+
+            <label id="row-shrink-keep" class="flat-check hidden">
+              <input type="checkbox" id="chk-shrink-keep" />
+              <span data-i18n="s_chk_keep">Unkomprimierte .img Datei zusätzlich behalten</span>
+            </label>
+
+            <div class="sep-space"></div>
+
+            <label class="flat-check">
+              <input type="checkbox" id="chk-shrink-autoexpand" checked />
+              <span data-i18n-html="s_chk_expand"><b>Auto-Expand beim ersten Booten</b> (volle SD-Kartengröße im Pi automatisch nutzen)</span>
+            </label>
+            <label class="flat-check">
+              <input type="checkbox" id="chk-shrink-clean" checked />
+              <span data-i18n-html="s_chk_clean"><b>System bereinigen (-p)</b> (APT-Cache, alte Logs &amp; /tmp entfernen)</span>
+            </label>
+            <label class="flat-check">
+              <input type="checkbox" id="chk-shrink-zerofree" checked />
+              <span data-i18n-html="s_chk_zero"><b>Freispeicher nullen (zerofree)</b> (maximale Kompressionsrate für Archive)</span>
+            </label>
+            <label class="flat-check">
+              <input type="checkbox" id="chk-shrink-anon" />
+              <span data-i18n-html="s_chk_anon"><b>Image anonymisieren</b> (.bash_history &amp; SSH-Host-Keys zurücksetzen)</span>
+            </label>
+            <label class="flat-check">
+              <input type="checkbox" id="chk-shrink-repair" />
+              <span data-i18n-html="s_chk_repair"><b>Erweiterte Dateisystemreparatur (-r)</b></span>
+            </label>
+            <label class="flat-check">
+              <input type="checkbox" id="chk-shrink-custom" />
+              <span data-i18n-html="s_chk_custom"><b>OS-Customisation (SSH/WLAN/User)</b> direkt in das geschrumpfte Image einbetten</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: SD-KARTE SICHERN & VERKLEINERN ==================== -->
+      <section id="view-backup" class="view-grid two-col hidden">
+        <div class="tile flex-col min-h-0">
+          <div class="tile-head">
+            <div>
+              <h2 data-i18n="b_src_title">Quell-SD-Karte (Read-Only Backup)</h2>
+              <small class="safe-note" data-i18n="b_sd_safe">Nur echte SD-Wechselmedien – Festplatten sind ausgeblendet</small>
+            </div>
+            <button type="button" id="btn-refresh-sd-backup" class="btn btn-flat btn-sm" data-i18n="btn_refresh">Aktualisieren</button>
+          </div>
+
+          <div id="admin-box-backup" class="flat-notice notice-warn hidden">
+            <span data-i18n="b_admin_warn">Für das direkte Auslesen einer SD-Karte werden Administratorrechte benötigt.</span>
+            <button type="button" class="btn btn-primary btn-sm btn-elevate-any" data-i18n="btn_elevate">Als Admin starten</button>
+          </div>
+
+          <div id="sd-list-backup" class="tile-scroll item-list">
+            <div class="empty-state" data-i18n="b_sd_searching">Suche nach SD-Karten-Laufwerken…</div>
+          </div>
+
+          <label class="flat-check mt-top">
+            <input type="checkbox" id="chk-backup-smart" checked />
+            <span data-i18n-html="b_chk_smart"><b>Smart-Read:</b> Nur bis zum Ende der letzten Partition lesen (deutlich schneller)</span>
+          </label>
+        </div>
+
+        <div class="tile flex-col min-h-0">
+          <div class="tile-head">
+            <h2 data-i18n="b_opt_title">Backup-Zieldatei &amp; Speicherplatzprüfung</h2>
+          </div>
+
+          <div class="tile-scroll options-scroll">
+            <div class="field-block">
+              <label data-i18n="b_lbl_out">Zieldatei für das geschrumpfte Backup (.img):</label>
+              <div class="inline-input">
+                <input type="text" id="txt-backup-out" value="sdcard-backup-shrunk.img" />
+                <button type="button" id="btn-backup-out" class="btn btn-flat">…</button>
+              </div>
+            </div>
+
+            <div id="space-backup" class="space-banner space-neutral" data-i18n="b_space_idle">Bitte SD-Karte und Zieldatei wählen…</div>
+
+            <div class="field-block">
+              <label data-i18n="b_lbl_comp">Anschließende Multi-Core Komprimierung:</label>
+              <div class="flat-pills" id="backup-comp-pills">
+                <button type="button" data-bcomp="" class="pill-btn" data-i18n="comp_none">Keine (.img)</button>
+                <button type="button" data-bcomp="zstd" class="pill-btn active">Zstd (.zst) ★</button>
+                <button type="button" data-bcomp="xz" class="pill-btn">XZ (.xz)</button>
+                <button type="button" data-bcomp="gzip" class="pill-btn">Gzip (.gz)</button>
+              </div>
+            </div>
+
+            <label class="flat-check">
+              <input type="checkbox" id="chk-backup-autoexpand" checked />
+              <span data-i18n-html="b_chk_expand"><b>Auto-Expand beim ersten Booten aktivieren</b></span>
+            </label>
+            <label class="flat-check">
+              <input type="checkbox" id="chk-backup-clean" checked />
+              <span data-i18n-html="b_chk_clean"><b>System bereinigen (-p)</b> (Logs, APT-Cache &amp; /tmp im Backup leeren)</span>
+            </label>
+            <label class="flat-check">
+              <input type="checkbox" id="chk-backup-zerofree" checked />
+              <span data-i18n-html="b_chk_zero"><b>Freispeicher nullen (zerofree)</b></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: OS CUSTOMISATION + SSH KEY GENERATOR ==================== -->
+      <section id="view-customize" class="view-grid two-col hidden">
+        <div class="tile flex-col min-h-0">
+          <div class="tile-head">
+            <h2 data-i18n="c_left_title">Allgemein, Benutzer &amp; WLAN</h2>
+            <label class="flat-check no-mb">
+              <input type="checkbox" id="cust-enabled" />
+              <span data-i18n-html="c_chk_enabled"><b>Customisation aktiv</b></span>
+            </label>
+          </div>
+
+          <div class="tile-scroll options-scroll">
+            <div class="two-fields">
+              <div class="field-block">
+                <label data-i18n="c_lbl_host">Hostname (.local):</label>
+                <input type="text" id="cust-hostname" placeholder="raspberrypi" />
+              </div>
+              <div class="field-block">
+                <label data-i18n="c_lbl_init">Init-Format:</label>
+                <select id="cust-initfmt">
+                  <option value="auto" data-i18n="c_init_auto">Automatisch (Trixie cloud-init / Bookworm firstrun)</option>
+                  <option value="cloudinit-rpi" data-i18n="c_init_rpi">Raspberry Pi cloud-init (Trixie / neu)</option>
+                  <option value="systemd" data-i18n="c_init_sysd">systemd firstrun.sh (Bookworm / Legacy)</option>
+                  <option value="cloudinit" data-i18n="c_init_ubuntu">Standard cloud-init (Ubuntu Server)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="two-fields">
+              <div class="field-block">
+                <label data-i18n="c_lbl_user">Benutzername:</label>
+                <input type="text" id="cust-user" placeholder="pi" />
+              </div>
+              <div class="field-block">
+                <label><span data-i18n="c_lbl_pass">Passwort</span> <small id="cust-pass-hint" class="txt-green"></small>:</label>
+                <input type="password" id="cust-pass" data-i18n-placeholder="c_pass_ph" placeholder="Neues Passwort eingeben…" />
+              </div>
+            </div>
+
+            <label class="flat-check">
+              <input type="checkbox" id="cust-sudo" checked />
+              <span data-i18n-html="c_chk_sudo">Passwortloses <code>sudo</code> für diesen Benutzer erlauben</span>
+            </label>
+
+            <div class="sep-space"></div>
+
+            <label class="flat-check">
+              <input type="checkbox" id="cust-wifi-on" />
+              <span data-i18n-html="c_chk_wifi"><b>WLAN (Wi-Fi) voreinstellen</b></span>
+            </label>
+
+            <div class="two-fields">
+              <div class="field-block">
+                <label data-i18n="c_lbl_ssid">WLAN SSID (Netzwerkname):</label>
+                <input type="text" id="cust-wifi-ssid" data-i18n-placeholder="c_ssid_ph" placeholder="MeinWLAN" />
+              </div>
+              <div class="field-block">
+                <label data-i18n="c_lbl_wpass">WLAN Passwort:</label>
+                <input type="password" id="cust-wifi-pass" data-i18n-placeholder="c_wpass_ph" placeholder="WPA2 / WPA3 Schlüssel" />
+              </div>
+            </div>
+
+            <div class="two-fields">
+              <div class="field-block">
+                <label data-i18n="c_lbl_wcc">WLAN-Ländercode (RegDom):</label>
+                <select id="cust-wifi-cc">
+                  <option value="AT">AT – Austria / Österreich</option>
+                  <option value="DE">DE – Germany / Deutschland</option>
+                  <option value="CH">CH – Switzerland / Schweiz</option>
+                  <option value="GB">GB – United Kingdom</option>
+                  <option value="US">US – United States</option>
+                </select>
+              </div>
+              <div class="field-block check-align">
+                <label class="flat-check no-mb">
+                  <input type="checkbox" id="cust-wifi-hidden" />
+                  <span data-i18n="c_chk_whidden">Verstecktes WLAN (Hidden SSID)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tile flex-col min-h-0">
+          <div class="tile-head">
+            <h2 data-i18n="c_right_title">SSH-Key-Generator, Sprache &amp; Schnittstellen</h2>
+            <button type="button" id="btn-save-cust" class="btn btn-primary btn-sm" data-i18n="btn_save">Speichern</button>
+          </div>
+
+          <div class="tile-scroll options-scroll">
+            <label class="flat-check">
+              <input type="checkbox" id="cust-ssh-on" checked />
+              <span data-i18n-html="c_chk_ssh"><b>SSH-Dienst aktivieren</b> (Fernzugriff über Port 22)</span>
+            </label>
+
+            <label class="flat-check">
+              <input type="checkbox" id="cust-ssh-pwauth" checked />
+              <span data-i18n="c_chk_sshpw">Passwort-Authentifizierung für SSH erlauben</span>
+            </label>
+
+            <div class="field-block">
+              <div class="lbl-row">
+                <label data-i18n-html="c_lbl_pubkey">SSH Public-Key (<code>authorized_keys</code>):</label>
+                <div class="btn-group-inline">
+                  <button type="button" id="btn-gen-sshkey-cust" class="btn btn-primary btn-xs" data-i18n="c_btn_genkey">⚡ SSH-Key generieren</button>
+                  <button type="button" id="btn-load-pubkey" class="btn btn-flat btn-xs" data-i18n="c_btn_loadpub">.pub laden</button>
+                </div>
+              </div>
+              <textarea id="cust-ssh-key" rows="2" placeholder="ssh-ed25519 AAAA..."></textarea>
+              <small id="cust-keygen-info" class="txt-green hidden"></small>
+            </div>
+
+            <div class="two-fields">
+              <div class="field-block">
+                <label data-i18n="c_lbl_tz">Zeitzone:</label>
+                <select id="cust-tz">
+                  <option value="Europe/Vienna">Europe/Vienna</option>
+                  <option value="Europe/Berlin">Europe/Berlin</option>
+                  <option value="Europe/Zurich">Europe/Zurich</option>
+                  <option value="UTC">UTC</option>
+                  <option value="Europe/London">Europe/London</option>
+                  <option value="America/New_York">America/New_York</option>
+                </select>
+              </div>
+              <div class="field-block">
+                <label data-i18n="c_lbl_kb">Tastaturlayout:</label>
+                <select id="cust-kb">
+                  <option value="de">de (German / Deutsch)</option>
+                  <option value="ch">ch (Swiss / Schweiz)</option>
+                  <option value="us">us (English US)</option>
+                  <option value="gb">gb (English UK)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-block">
+              <label data-i18n="c_lbl_iface">Raspberry Pi Hardware-Schnittstellen aktivieren:</label>
+              <div class="iface-grid">
+                <label class="flat-check no-mb"><input type="checkbox" id="cust-i2c" /><span>I2C</span></label>
+                <label class="flat-check no-mb"><input type="checkbox" id="cust-spi" /><span>SPI</span></label>
+                <label class="flat-check no-mb"><input type="checkbox" id="cust-1wire" /><span>1-Wire</span></label>
+                <label class="flat-check no-mb"><input type="checkbox" id="cust-serial" /><span>Serial UART</span></label>
+              </div>
+            </div>
+
+            <label class="flat-check">
+              <input type="checkbox" id="cust-sync-sshhost" checked />
+              <span data-i18n-html="c_chk_sync"><b>Beim Speichern auch als Login-Profil im SSH-Terminal anlegen</b></span>
+            </label>
+
+            <div id="cust-save-msg" class="flat-notice notice-ok hidden">
+              Gespeichert!
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 5: SSH TERMINAL + EDITABLE HOST PROFILES ==================== -->
+      <section id="view-terminal" class="view-grid term-grid hidden">
+        <div class="tile flex-col min-h-0">
+          <div class="tile-head">
+            <div>
+              <h2 data-i18n="t_hosts_title">Gespeicherte Pi-Zugänge</h2>
+              <small id="hosts-file-label" class="muted-path">piwinshrink-hosts.json</small>
+            </div>
+            <button type="button" id="btn-host-new" class="btn btn-flat btn-xs" data-i18n="t_btn_new">+ Neu</button>
+          </div>
+
+          <div id="ssh-host-list" class="tile-scroll item-list host-list-box">
+            <div class="empty-state" data-i18n="t_hosts_empty">Noch keine Zugänge in piwinshrink-hosts.json.</div>
+          </div>
+
+          <div class="sep-space"></div>
+
+          <div class="host-editor">
+            <input type="hidden" id="ssh-id" />
+            <div class="two-fields">
+              <div class="field-block">
+                <label data-i18n="t_lbl_name">Anzeigename:</label>
+                <input type="text" id="ssh-name" data-i18n-placeholder="t_name_ph" placeholder="Mein Raspberry Pi" />
+              </div>
+              <div class="field-block">
+                <label data-i18n="t_lbl_user">Benutzer:</label>
+                <input type="text" id="ssh-user" value="pi" placeholder="pi" />
+              </div>
+            </div>
+
+            <div class="host-port-row">
+              <div class="field-block">
+                <label data-i18n="t_lbl_host">Hostname / IP-Adresse:</label>
+                <input type="text" id="ssh-host" data-i18n-placeholder="t_host_ph" placeholder="raspberrypi.local oder 192.168.1.50" />
+              </div>
+              <div class="field-block">
+                <label data-i18n="t_lbl_port">Port:</label>
+                <input type="text" id="ssh-port" value="22" />
+              </div>
+            </div>
+
+            <div class="field-block">
+              <label data-i18n="t_lbl_auth">Anmeldeart:</label>
+              <div class="seg-switch full-seg">
+                <button type="button" id="ssh-auth-pw" class="seg-btn active" data-i18n="t_auth_pw">Passwort</button>
+                <button type="button" id="ssh-auth-key" class="seg-btn" data-i18n="t_auth_key">SSH Private-Key</button>
+              </div>
+            </div>
+
+            <div id="ssh-pw-block" class="field-block">
+              <label data-i18n="t_lbl_pw">SSH Passwort:</label>
+              <input type="password" id="ssh-pass" data-i18n-placeholder="t_pw_ph" placeholder="Passwort für Login…" />
+            </div>
+
+            <div id="ssh-key-block" class="field-block hidden">
+              <div class="lbl-row">
+                <label data-i18n="t_lbl_keyfile">Private-Key Datei:</label>
+                <button type="button" id="btn-gen-sshkey-term" class="btn btn-flat btn-xs" data-i18n="t_btn_genkey">⚡ Neu generieren</button>
+              </div>
+              <div class="inline-input">
+                <input type="text" id="ssh-keypath" placeholder="ssh_keys\piwinshrink_ed25519" />
+                <button type="button" id="btn-browse-privkey" class="btn btn-flat">…</button>
+              </div>
+            </div>
+
+            <div class="host-form-actions">
+              <button type="button" id="btn-host-save" class="btn btn-flat btn-sm" data-i18n="t_btn_save">Zugang speichern</button>
+              <button type="button" id="btn-host-delete" class="btn btn-danger btn-sm hidden" data-i18n="t_btn_del">Löschen</button>
+              <button type="button" id="btn-host-connect" class="btn btn-primary btn-sm" data-i18n="t_btn_conn">Verbinden &rarr;</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tile flex-col min-h-0 term-tile">
+          <div class="tile-head term-head">
+            <div class="prog-left">
+              <span id="term-conn-badge" class="flat-tag tag-muted" data-i18n="t_badge_disc">GETRENNT</span>
+              <strong id="term-conn-title" data-i18n="t_title_disc">Kein Raspberry Pi verbunden</strong>
+            </div>
+            <div class="btn-group-inline">
+              <button type="button" id="btn-term-clear" class="btn btn-flat btn-xs" data-i18n="t_btn_clear">Leeren</button>
+              <button type="button" id="btn-term-disconnect" class="btn btn-danger btn-xs hidden" data-i18n="t_btn_disc">Trennen</button>
+            </div>
+          </div>
+
+          <div id="xterm-container" class="xterm-box"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ROW 3: FIXED BOTTOM ACTION / PROGRESS / LOG BAR TILE -->
+    <footer class="tile bottom-tile">
+      <div id="footer-idle" class="footer-bar">
+        <div class="status-info">
+          <span id="status-mode-tag" class="flat-tag tag-dark">IMAGER</span>
+          <span id="status-text">Bitte ein Raspberry-Pi-Image und eine SD-Karte auswählen.</span>
+        </div>
+        <div class="footer-btns">
+          <button type="button" id="btn-toggle-log" class="btn btn-flat hidden" data-i18n="f_btn_log">Protokoll</button>
+          <button type="button" id="btn-main-action" class="btn btn-primary btn-lg" disabled>Auf SD-Karte schreiben</button>
+        </div>
+      </div>
+
+      <div id="footer-running" class="footer-running hidden">
+        <div class="prog-header">
+          <div class="prog-left">
+            <span id="prog-step" class="flat-tag tag-dark">1/3</span>
+            <strong id="prog-msg">Initialisiere…</strong>
+          </div>
+          <div class="prog-meta">
+            <span id="prog-speed" class="flat-tag tag-green hidden">0.0 MB/s</span>
+            <strong id="prog-pct">0%</strong>
+            <button type="button" id="btn-show-log-run" class="btn btn-flat btn-xs" data-i18n="f_btn_log">Log</button>
+            <button type="button" id="btn-cancel-job" class="btn btn-danger btn-xs" data-i18n="f_btn_cancel">Abbrechen</button>
+          </div>
+        </div>
+        <div class="flat-progress-track">
+          <div id="prog-bar" class="flat-progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div id="footer-done" class="footer-bar hidden">
+        <div class="status-info">
+          <span class="flat-tag tag-green" data-i18n="f_tag_done">FERTIG</span>
+          <div>
+            <strong id="done-title" data-i18n="f_done_title">Vorgang abgeschlossen!</strong>
+            <span id="done-summary" class="sub-inline"></span>
+          </div>
+        </div>
+        <div class="footer-btns">
+          <button type="button" id="btn-done-explorer" class="btn btn-flat hidden" data-i18n="f_btn_explorer">Im Explorer zeigen</button>
+          <button type="button" id="btn-done-reset" class="btn btn-primary" data-i18n="f_btn_next">Weiter</button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- OVERLAY DRAWER TILE FOR LIVE LOG -->
+    <div id="log-drawer" class="log-drawer hidden">
+      <div class="log-drawer-head">
+        <strong data-i18n="log_title">Live-Prozessprotokoll</strong>
+        <button type="button" id="btn-close-log" class="btn btn-flat btn-xs" data-i18n="log_close">Schließen ✕</button>
+      </div>
+      <pre id="log-pre" class="tile-scroll"></pre>
+    </div>
+
+  </div>
+
+  <script src="vendor/xterm.min.js"></script>
+  <script src="vendor/addon-fit.min.js"></script>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
