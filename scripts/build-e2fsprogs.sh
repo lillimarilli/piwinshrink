@@ -81,8 +81,6 @@ fi
 
 CORES="$(getconf _NPROCESSORS_ONLN 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)"
 
-# Build generated headers/error tables sequentially first to avoid parallel make races
-make subs
 make -j"$CORES" libs
 make -j"$CORES" -C e2fsck e2fsck
 make -j"$CORES" -C resize resize2fs
